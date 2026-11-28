@@ -15,6 +15,10 @@
 .legend .leg{width:100%;display:flex;gap:8px;align-items:center;margin:4px 0;padding:5px 6px;background:transparent;border:1px solid transparent;border-radius:6px;color:inherit;font:inherit;cursor:pointer;text-align:left}
 .legend .leg:hover{background:#173143}.legend .leg[aria-pressed=false]{opacity:.45}.legend .leg[aria-pressed=false] span{text-decoration:line-through}
 .legend .leg em{margin-left:auto;font-style:normal;font-weight:700;color:var(--muted)}
+.legend-subcategories{margin:2px 0 8px 26px!important;display:grid!important;gap:3px!important;color:var(--muted);font-size:11px}
+.legend-subcategory{display:flex;gap:6px;align-items:baseline}
+.legend-subcategory span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend-subcategory em{margin-left:auto;font-style:normal;color:var(--muted);flex:none}
 .legend .legend-body{display:block;margin:0}.legend.collapsed .legend-body{display:none}.legend-note{color:var(--muted);font-size:11px;margin-top:10px!important;align-items:flex-start!important}
 .leg-cluster{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#64748b;color:#fff;font:800 10px Manrope;border:2px solid #fff}
 #table-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left}
@@ -392,6 +396,25 @@ function syncLegend() {
     btn.setAttribute?.('aria-pressed', String(filterState.categories.includes(btn.dataset.legend)));
   });
 }
+function renderPltuStatusLegend(rows = allData) {
+  const pltuButton = document.querySelector('[data-legend="pltu"]');
+  if (!pltuButton) return;
+  let el = document.querySelector('#pltu-status-legend');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pltu-status-legend';
+    el.className = 'legend-subcategories';
+    el.setAttribute('aria-label', 'Subkategori status PLTU');
+    pltuButton.insertAdjacentElement('afterend', el);
+  }
+  const counts = new Map();
+  rows.filter(item => item.kategori === 'pltu').forEach(item => {
+    const status = String(item.status || '').trim() || 'Status belum diisi';
+    counts.set(status, (counts.get(status) || 0) + 1);
+  });
+  el.innerHTML = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'))
+    .map(([status, count]) => `<div class="legend-subcategory"><span>${esc(status)}</span><em>${count}</em></div>`).join('');
+}
 function bindToggle(btnSel, targetSel, cls, attr, key, defaultHidden = false) {
   const btn = document.querySelector(btnSel), target = document.querySelector(targetSel);
   let hidden = defaultHidden;
@@ -578,6 +601,7 @@ function stats(rows = allData) {
     document.querySelector(`#stat-${category}`).title = `Dari ${total} total`;
     document.querySelector(`#total-${category}`).textContent = `dari ${total} total`;
   }
+  renderPltuStatusLegend(allData);
   const unknown = rows.filter(x => x.year === null).length;
   document.querySelector('#unknown-years').textContent = unknown ? `Termasuk ${unknown} titik tanpa tahun diketahui.` : '';
   renderStory(); renderDataTab();
