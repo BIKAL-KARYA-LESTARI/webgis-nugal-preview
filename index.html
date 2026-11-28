@@ -19,6 +19,7 @@
 .legend-subcategory{display:flex;gap:6px;align-items:baseline}
 .legend-subcategory span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend-subcategory em{margin-left:auto;font-style:normal;color:var(--muted);flex:none}
+.filter-subcategories{margin:-2px 0 12px 48px!important;display:grid!important;gap:3px!important;color:var(--muted);font-size:11px}
 .legend .legend-body{display:block;margin:0}.legend.collapsed .legend-body{display:none}.legend-note{color:var(--muted);font-size:11px;margin-top:10px!important;align-items:flex-start!important}
 .leg-cluster{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#64748b;color:#fff;font:800 10px Manrope;border:2px solid #fff}
 #table-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left}
@@ -398,22 +399,32 @@ function syncLegend() {
 }
 function renderPltuStatusLegend(rows = allData) {
   const pltuButton = document.querySelector('[data-legend="pltu"]');
-  if (!pltuButton) return;
-  let el = document.querySelector('#pltu-status-legend');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'pltu-status-legend';
-    el.className = 'legend-subcategories';
-    el.setAttribute('aria-label', 'Subkategori status PLTU');
-    pltuButton.insertAdjacentElement('afterend', el);
+  const pltuInput = document.querySelector('input[data-category="pltu"]');
+  let legendEl = document.querySelector('#pltu-status-legend');
+  let filterEl = document.querySelector('#pltu-status-filter');
+  if (!legendEl && pltuButton) {
+    legendEl = document.createElement('div');
+    legendEl.id = 'pltu-status-legend';
+    legendEl.className = 'legend-subcategories';
+    legendEl.setAttribute('aria-label', 'Subkategori status PLTU');
+    pltuButton.insertAdjacentElement('afterend', legendEl);
+  }
+  if (!filterEl && pltuInput?.parentElement) {
+    filterEl = document.createElement('div');
+    filterEl.id = 'pltu-status-filter';
+    filterEl.className = 'filter-subcategories';
+    filterEl.setAttribute('aria-label', 'Subkategori status PLTU');
+    pltuInput.parentElement.insertAdjacentElement('afterend', filterEl);
   }
   const counts = new Map();
   rows.filter(item => item.kategori === 'pltu').forEach(item => {
     const status = String(item.status || '').trim() || 'Status belum diisi';
     counts.set(status, (counts.get(status) || 0) + 1);
   });
-  el.innerHTML = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'))
+  const html = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'))
     .map(([status, count]) => `<div class="legend-subcategory"><span>${esc(status)}</span><em>${count}</em></div>`).join('');
+  if (legendEl) legendEl.innerHTML = html;
+  if (filterEl) filterEl.innerHTML = html;
 }
 function bindToggle(btnSel, targetSel, cls, attr, key, defaultHidden = false) {
   const btn = document.querySelector(btnSel), target = document.querySelector(targetSel);
