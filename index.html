@@ -75,7 +75,7 @@
 </div></section>
 <section id="story" class="home" aria-label="Cerita"><div class="home-inner">
 <div class="hero" style="display:block;padding:44px 0 8px"><span class="eyebrow">Cerita</span><h1>Cerita dari tapak</h1><p class="lead">Cerita bergambar disusun dari entri yang tercatat; status verifikasi mengikuti informasi tiap entri.</p></div>
-<div class="sec-head" id="story-filter-bar" style="margin-top:0"><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tag-filter active" data-story-filter="">Semua</button><button type="button" class="tag-filter" data-story-filter="plta">PLTA</button><button type="button" class="tag-filter" data-story-filter="void">Lubang Tambang</button><button type="button" class="tag-filter" data-story-filter="victim">Korban Tambang</button></div></div>
+<div class="sec-head" id="story-filter-bar" style="margin-top:0"><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="tag-filter active" data-story-filter="">Semua</button><button type="button" class="tag-filter" data-story-filter="plta">PLTA</button><button type="button" class="tag-filter" data-story-filter="void">Lubang Tambang</button><button type="button" class="tag-filter" data-story-filter="victim">Korban Tambang</button><button type="button" class="tag-filter" data-story-filter="pltu">PLTU</button></div></div>
 <div class="stories" id="story-grid"></div>
 <p class="home-note" id="story-note"></p>
 <div id="story-detail" hidden></div>
@@ -496,8 +496,8 @@ function unverifiedNote() {
   const labels = Object.keys(cfg).filter(c => cfg[c].verified === false && allData.some(x => x.kategori === c)).map(c => cfg[c].label);
   return labels.length ? ` Titik ${labels.join(', ')} belum diverifikasi (sumber belum dicatat).` : '';
 }
-function storyData() {
-  return allData.filter(x => cfg[x.kategori].stories !== false);
+function storyData(includePltu = false) {
+  return allData.filter(x => cfg[x.kategori].stories !== false || (includePltu && x.kategori === "pltu"));
 }
 function renderHome() {
   for (const category of Object.keys(cfg)) {
@@ -543,7 +543,7 @@ function storyCardHtml(item, isDemo) {
     `<div class="ph ph-${item.kategori}" role="img" aria-label="Gambar"><i class="fa-solid fa-image"></i>${isDemo ? 'Gambar contoh' : 'Belum ada foto'}</div>`;
   const text = String(item.cerita || '').trim();
   const excerpt = text ? esc(text.slice(0, 110)) + (text.length > 110 ? '…' : '') : '- Cerita akan diupdate -';
-  const body = `<div class="story-body"><span class="tag ${item.kategori}">${category.label}</span><h3>${esc(item.nama)}</h3><p>${excerpt}</p><span class="meta">${esc(item.lokasi || 'Lokasi belum diisi')}${isDemo ? ' <span class="demo-flag">Contoh</span>' : ''}</span></div>`;
+  const body = `<div class="story-body"><span class="tag ${item.kategori}">${category.label}</span>${category.verified === false ? ' <span class="badge unverified">Belum diverifikasi</span>' : ''}<h3>${esc(item.nama)}</h3><p>${excerpt}</p><span class="meta">${esc(item.lokasi || 'Lokasi belum diisi')}${isDemo ? ' <span class="demo-flag">Contoh</span>' : ''}</span></div>`;
   return isDemo ? `<article class="story-card">${thumb}${body}</article>` :
     `<button type="button" class="story-card" style="text-align:left;padding:0;width:100%;cursor:pointer;display:block" data-story-id="${esc(item.id)}">${thumb}${body}</button>`;
 }
@@ -553,7 +553,7 @@ function storyDetailHtml(item) {
   const text = String(item.cerita || '').trim() || '- Cerita akan diupdate -';
   return `<button type="button" id="story-back" class="ghost" style="margin-bottom:20px"><i class="fa-solid fa-arrow-left"></i> Kembali ke daftar cerita</button>
 <article style="max-width:720px">
-<span class="badge ${item.kategori}">${category.label}</span>
+<span class="badge ${item.kategori}">${category.label}</span>${category.verified === false ? ' <span class="badge unverified">Belum diverifikasi</span>' : ''}
 <h1 style="margin:12px 0 4px">${esc(item.nama)}</h1>
 <p class="sub">${esc(item.lokasi || 'Lokasi belum diisi')}</p>
 ${photos.length ? photoGalleryHtml(photos, 'story-photo', esc(item.nama), 'width:100%;height:auto;max-height:420px;margin:14px 0') : ''}
@@ -585,7 +585,7 @@ function renderStory() {
     note.textContent = 'CONTOH: cerita di atas fiktif untuk pratinjau tampilan, bukan data sebenarnya.';
     return;
   }
-  const rows = storyData().filter(x => !storyFilter || x.kategori === storyFilter);
+  const rows = storyData(true).filter(x => !storyFilter || x.kategori === storyFilter);
   grid.innerHTML = rows.length ? rows.map(x => storyCardHtml(x, false)).join('') :
     `<p>${dataStatus === 'loading' ? 'Memuat data…' : dataStatus === 'error' ? 'Data tidak dapat dimuat.' : dataStatus === 'invalid' ? 'Data bermasalah. Hubungi pengelola situs.' : 'Belum ada cerita terverifikasi.'}</p>`;
   note.textContent = dataStatus === 'ready' ? `Menampilkan ${rows.length} entri cerita. Status verifikasi mengikuti informasi tiap entri.` : '';
