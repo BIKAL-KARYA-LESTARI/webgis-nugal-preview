@@ -19,7 +19,7 @@
 .legend-subcategory{display:flex;gap:6px;align-items:baseline}
 .legend-subcategory span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend-subcategory em{margin-left:auto;font-style:normal;color:var(--muted);flex:none}
-.filter-subcategories{margin:-2px 0 12px 48px!important;display:grid!important;gap:3px!important;color:var(--muted);font-size:11px}
+.filter-subcategories{margin:-2px 0 12px 48px!important;display:grid!important;gap:3px!important;color:var(--muted);font-size:11px}.filter-subcategory{display:flex;align-items:center;gap:7px;min-width:0;cursor:pointer}.filter-subcategory input{width:14px;height:14px;flex:none;accent-color:var(--pltu)}.filter-subcategory span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filter-subcategory em{margin-left:auto;font-style:normal;flex:none}
 .legend .legend-body{display:block;margin:0}.legend.collapsed .legend-body{display:none}.legend-note{color:var(--muted);font-size:11px;margin-top:10px!important;align-items:flex-start!important}
 .leg-cluster{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#64748b;color:#fff;font:800 10px Manrope;border:2px solid #fff}
 #table-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left}
@@ -153,7 +153,7 @@ const layers = Object.fromEntries(Object.keys(cfg).map(k => [k, (L.markerCluster
 const pltuGroup = layers.pltu;
 // Lingkaran radius korban tidak boleh ikut di-cluster, jadi memakai grup terpisah.
 const radiusLayers = {victim: L.layerGroup().addTo(map)};
-let allData = [], active = null, dataStatus = 'loading', mapFull = false, pltuFailed = false;
+let allData = [], active = null, dataStatus = 'loading', mapFull = false, pltuFailed = false, selectedPltuStatuses = null;
 let storyFilter = '';
 let storyDetailId = null;
 let dataFilter = '';
@@ -299,7 +299,8 @@ function readFilters() {
     categories: [...document.querySelectorAll('[data-category]:checked')].map(x => x.dataset.category),
     query: document.querySelector('#search').value.trim().toLowerCase(),
     location: document.querySelector('#location').value,
-    year: Number(document.querySelector('#year').value)
+    year: Number(document.querySelector('#year').value),
+    pltuStatuses: selectedPltuStatuses
   };
   return filterState;
 }
@@ -310,7 +311,9 @@ function matchesOtherFilters(item, state) {
 }
 function filtered() {
   const state = readFilters();
-  return allData.filter(x => state.categories.includes(x.kategori) && matchesOtherFilters(x, state));
+  return allData.filter(x => state.categories.includes(x.kategori) &&
+    (x.kategori !== 'pltu' || state.pltuStatuses === null || state.pltuStatuses.has(String(x.status || '').trim() || 'Status belum diisi')) &&
+    matchesOtherFilters(x, state));
 }
 // Popup dibuka setelah marker benar-benar tampil (termasuk hasil spiderfy), di posisi marker saat itu.
 function showPopup(item) {
@@ -424,7 +427,16 @@ function renderPltuStatusLegend(rows = allData) {
   const html = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'))
     .map(([status, count]) => `<div class="legend-subcategory"><span>${esc(status)}</span><em>${count}</em></div>`).join('');
   if (legendEl) legendEl.innerHTML = html;
-  if (filterEl) filterEl.innerHTML = html;
+  if (filterEl) {
+    filterEl.innerHTML = [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'id'))
+      .map(([status, count]) => `<label class="filter-subcategory"><input type="checkbox" data-pltu-status="${esc(status)}" ${selectedPltuStatuses === null || selectedPltuStatuses.has(status) ? 'checked' : ''}><span>${esc(status)}</span><em>${count}</em></label>`).join('');
+    filterEl.querySelectorAll('[data-pltu-status]').forEach(input => {input.onchange = () => {
+      if (selectedPltuStatuses === null) selectedPltuStatuses = new Set(counts.keys());
+      if (input.checked) selectedPltuStatuses.add(input.dataset.pltuStatus);
+      else selectedPltuStatuses.delete(input.dataset.pltuStatus);
+      apply();
+    };});
+  }
 }
 function bindToggle(btnSel, targetSel, cls, attr, key, defaultHidden = false) {
   const btn = document.querySelector(btnSel), target = document.querySelector(targetSel);
@@ -633,6 +645,8 @@ function resetFilters() {
   document.querySelector('#year').value = yearRange.max;
   document.querySelector('#year-value').textContent = 'Sampai ' + yearRange.max;
   document.querySelectorAll('[data-category]').forEach(x => {x.checked = true;});
+  selectedPltuStatuses = null;
+  renderPltuStatusLegend(allData);
   notice(''); apply();
 }
 async function load() {
